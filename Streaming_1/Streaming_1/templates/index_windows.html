@@ -1,0 +1,95 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <title>Windows Streaming 1</title>
+  <style>
+    html, body {
+      margin: 0;
+      padding: 0;
+      background: black;
+      overflow: hidden;
+      height: 100%;
+      font-family: sans-serif;
+    }
+
+    #controls {
+      position: absolute;
+      top: 10px;
+      left: 10px;
+      z-index: 10;
+    }
+
+    #controls button {
+      padding: 10px 20px;
+      margin-right: 10px;
+      font-size: 16px;
+      background-color: #28a745;
+      color: white;
+      border: none;
+      border-radius: 5px;
+      cursor: pointer;
+    }
+
+    #controls button#stop {
+      background-color: #dc3545;
+    }
+
+    img {
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 100vw;
+      height: 100vh;
+      object-fit: contain;
+      z-index: 1;
+    }
+  </style>
+</head>
+<body>
+  <div id="controls">
+    <button onclick="startStreaming()">Start Streaming 1</button>
+    <button id="stop" onclick="stopStreaming()">Stop Streaming 1</button>
+  </div>
+
+  <img id="stream" src="" alt="Live Stream">
+
+  <script>
+    const BASE_IP = "{{ stream_host }}";
+    const APP_PORT = "{{ app_port }}";
+    const STREAM_URL = `http://${BASE_IP}:${APP_PORT}/stream`;
+
+    function refreshStream() {
+      const img = document.getElementById("stream");
+      img.src = STREAM_URL + `?t=${Date.now()}`;
+    }
+
+    function startStreaming() {
+      fetch(`http://${BASE_IP}:${APP_PORT}/start_stream1`)
+        .then(async response => {
+          const data = await response.json();
+          if (!response.ok) throw new Error(data.detail || "Start failed");
+          console.log("Streaming started successfully", data);
+          refreshStream();
+        })
+        .catch(error => {
+          console.error("Error starting stream:", error);
+          alert("Failed to start stream: " + error.message);
+        });
+    }
+
+    function stopStreaming() {
+      fetch(`http://${BASE_IP}:${APP_PORT}/stop_stream1`)
+        .then(async response => {
+          const data = await response.json();
+          if (!response.ok) throw new Error(data.detail || "Stop failed");
+          console.log("Streaming stopped successfully", data);
+          document.getElementById("stream").src = "";
+        })
+        .catch(error => {
+          console.error("Error stopping stream:", error);
+          alert("Failed to stop stream: " + error.message);
+        });
+    }
+  </script>
+</body>
+</html>

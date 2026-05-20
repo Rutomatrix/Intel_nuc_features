@@ -1,0 +1,9 @@
+@echo off
+set APP_PORT=9003
+set FRAME_WIDTH=1920
+set FRAME_HEIGHT=1080
+set FPS_LIMIT=30
+set JPEG_QUALITY=80
+set MAX_CAMERA_SCAN=10
+set CAMERA_WARMUP_SECONDS=0.5
+python app_windows.py

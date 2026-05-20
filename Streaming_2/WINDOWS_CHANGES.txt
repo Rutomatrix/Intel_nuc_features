@@ -1,0 +1,52 @@
+WINDOWS CONVERSION + AUTO-ALLOCATION CHANGES
+===========================================
+
+This package now includes a Windows version of Stream 1 with automatic camera allocation.
+
+What changed from the earlier Windows version:
+---------------------------------------------
+1. Manual camera index removed from Stream 1 startup flow
+   - Earlier Windows version used CAMERA_INDEX and opened a hardcoded value like 0.
+   - New version scans camera indexes automatically at startup.
+
+2. Auto-allocation added for Stream 1
+   - The app probes Windows camera indexes from 0 up to MAX_CAMERA_SCAN - 1.
+   - Any index that can be opened and read successfully is treated as an available capture device.
+   - Stream 1 is automatically assigned to the first detected readable capture device.
+
+3. New detection endpoint added
+   - GET /detect_cameras
+   - Returns the list of currently readable camera indexes.
+
+4. Start response improved
+   - GET /start_stream1 now returns:
+     - mode = auto-allocation
+     - camera_index = auto-assigned index used for Stream 1
+     - detected_camera_indexes = all readable indexes found during scan
+     - stream_url = MJPEG URL
+
+5. Batch file updated
+   - run_windows.bat no longer includes CAMERA_INDEX.
+   - New settings:
+     - MAX_CAMERA_SCAN
+     - CAMERA_WARMUP_SECONDS
+
+Important behavior:
+-------------------
+- If two HDMI capture cards are connected and Windows exposes them as indexes 0 and 1:
+  - Stream 1 will automatically select index 0.
+- No manual editing is needed for Stream 1.
+- This file set only covers Stream 1 auto-allocation.
+- Stream 2 auto-allocation would require a separate app or multi-stream manager that reserves the next detected device.
+
+Current limitation:
+-------------------
+- Auto-allocation is index-order based.
+- Windows may reorder device indexes after reboot, unplug/replug, or when other webcams are present.
+- So the app dynamically chooses the first readable capture device at runtime, but it does not yet bind by device name or USB path.
+
+Files changed:
+--------------
+- Streaming_1/app_windows.py
+- Streaming_1/run_windows.bat
+- WINDOWS_CHANGES.txt

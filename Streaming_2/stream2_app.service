@@ -1,0 +1,13 @@
+[Unit]
+Description=Flask App for uStreamer control
+After=network.target
+
+[Service]
+User=rpi
+WorkingDirectory=/home/rpi/Streaming_2
+ExecStart=/usr/bin/python3 /home/rpi/Streaming_2/app.py
+Restart=always
+Environment=PYTHONUNBUFFERED=1
+
+[Install]
+WantedBy=multi-user.target

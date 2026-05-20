@@ -1,0 +1,86 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <title>RPi Streaming 1</title>
+  <style>
+    html, body {
+      margin: 0;
+      padding: 0;
+      background: black;
+      overflow: hidden;
+      height: 100%;
+      font-family: sans-serif;
+    }
+
+    #controls {
+      position: absolute;
+      top: 10px;
+      left: 10px;
+      z-index: 10;
+    }
+
+    #controls button {
+      padding: 10px 20px;
+      margin-right: 10px;
+      font-size: 16px;
+      background-color: #28a745;
+      color: white;
+      border: none;
+      border-radius: 5px;
+      cursor: pointer;
+    }
+
+    #controls button#stop {
+      background-color: #dc3545;
+    }
+
+    img {
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 100vw;
+      height: 100vh;
+      object-fit: contain;
+      z-index: 1;
+    }
+  </style>
+</head>
+<body>
+  <div id="controls">
+    <button onclick="startStreaming()">Start Streaming 1</button>
+    <button id="stop" onclick="stopStreaming()">Stop Streaming 1</button>
+  </div>
+
+  <img id="stream" src="http://{{ stream_host }}:9002/stream?advance_headers=1&dual_final_frames=1" alt="Live Stream">
+
+  <script>
+    const BASE_IP = "{{ stream_host }}";
+    function startStreaming() {
+    fetch(`http://${BASE_IP}:9003/start_stream1`)
+      .then(response => {
+        if (!response.ok) throw new Error("Start failed");
+        console.log("Streaming started successfully");
+        location.reload();
+      })
+      .catch(error => {
+        console.error("Error starting stream:", error);
+        alert("Failed to start stream.");
+      });
+  }
+
+        function stopStreaming() {
+      fetch(`http://${BASE_IP}:9003/stop_stream1`, {
+  })
+      .then(response => {
+        if (!response.ok) throw new Error("Stop failed");
+        console.log("Streaming stopped successfully");
+      })
+      .catch(error => {
+        console.error("Error stopping stream:", error);
+        alert("Failed to stop stream.");
+      });
+  }
+
+  </script>
+</body>
+</html>
