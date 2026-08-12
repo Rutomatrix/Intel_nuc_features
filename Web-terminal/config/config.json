@@ -1,0 +1,37 @@
+{
+  "port": 3000,
+  "shell": "",
+  "shellArgs": [],
+  "workingDirectory": "",
+
+  "_comment_terminalPaths": "Backend shell/paths used by each named terminal endpoint. Change these to point to different shells, scripts, or working directories per terminal slot.",
+  "terminalPaths": {
+    "terminal_1": {
+      "label":            "Workspace",
+      "shell":            "/bin/bash",
+      "shellArgs":        [],
+      "workingDirectory": "/home/rpi/pythonsv_workspace"
+    },
+    "terminal_2": {
+      "label":            "Test",
+      "shell":            "/bin/bash",
+      "shellArgs":        [],
+      "workingDirectory": "/home/rpi/BMC"
+    },
+    "terminal_3": {
+      "label":            "Demo",
+      "shell":            "/bin/bash",
+      "shellArgs":        [],
+      "workingDirectory": "/home/rpi/CLI"
+    }
+  },
+  "theme": "dark",
+  "fontSize": 14,
+  "fontFamily": "'JetBrains Mono', 'Fira Code', 'Cascadia Code', monospace",
+  "scrollback": 5000,
+  "allowedCommands": [],
+  "blockedCommands": ["rm -rf /", "mkfs", "dd if=/dev/zero", ":(){ :|:& };:"],
+  "maxSessions": 10,
+  "sessionTimeout": 3600000,
+  "title": "WebTerminal"
+}

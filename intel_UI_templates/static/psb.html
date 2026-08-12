@@ -1,0 +1,1769 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <title>Postcode, Bios serial log, System state Reading and ATX</title>
+  <link rel="icon" type="image/x-icon" href="/static/images/rutomatrix.ico">
+  <!-- Include scripts/config.js file -->
+  <script src="scripts/config.js"></script>
+  <style>
+    body {
+      font-family: 'Segoe UI', Arial, sans-serif;
+      background: #121212;
+      color: #FFFFFF;
+      margin: 0;
+      padding: 0;
+      height: 100vh;
+      overflow: hidden;
+    }
+
+    .main-container {
+      display: flex;
+      flex-direction: column;
+      height: 100vh;
+      padding: 16px;
+      box-sizing: border-box;
+      gap: 16px;
+      max-width: 2000px;
+      margin: 0 auto;
+    }
+
+    /* Power Control Header - UPDATED */
+    .power-control-header {
+      background: #1E1E1E;
+      border-radius: 8px;
+      padding: 16px 24px;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.2);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      border: 1px solid #333;
+      flex-shrink: 0;
+    }
+
+    .device-info {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .device-name-row {
+      display: flex;
+      align-items: center;
+      gap: 16px;
+    }
+
+    .device-name {
+      font-size: 18px;
+      font-weight: 600;
+      color: #FF6A00;
+    }
+
+    #device-timer {
+      font-size: 14px;
+      color: #BBBBBB;
+      background: #252525;
+      padding: 4px 12px;
+      border-radius: 4px;
+    }
+
+    /* UPDATED: Power controls now in single line */
+    .power-controls-container {
+      display: flex;
+      align-items: center;
+      gap: 24px;
+    }
+
+    .power-status-container {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .status-label {
+      font-size: 14px;
+      color: #BBBBBB;
+    }
+
+    .power-status {
+      padding: 8px 16px;
+      border-radius: 6px;
+      font-weight: 600;
+      font-size: 14px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      min-width: 140px;
+    }
+
+    .status-active {
+      background: rgba(39, 174, 96, 0.15);
+      color: #2ecc71;
+      border: 1px solid rgba(39, 174, 96, 0.3);
+    }
+
+    .status-off {
+      background: rgba(231, 76, 60, 0.15);
+      color: #e74c3c;
+      border: 1px solid rgba(231, 76, 60, 0.3);
+    }
+
+    .status-unknown {
+      background: rgba(243, 156, 18, 0.15);
+      color: #f39c12;
+      border: 1px solid rgba(243, 156, 18, 0.3);
+    }
+
+    .status-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+    }
+
+    .status-active .status-dot {
+      background: #2ecc71;
+      box-shadow: 0 0 8px #2ecc71;
+    }
+
+    .status-off .status-dot {
+      background: #e74c3c;
+      box-shadow: 0 0 8px #e74c3c;
+    }
+
+    .status-unknown .status-dot {
+      background: #f39c12;
+      box-shadow: 0 0 8px #f39c12;
+    }
+
+    /* UPDATED: Power buttons - icon only */
+    .power-buttons {
+      display: flex;
+      gap: 8px;
+    }
+
+    .power-btn {
+      padding: 10px;
+      border: none;
+      border-radius: 6px;
+      color: white;
+      cursor: pointer;
+      font-size: 14px;
+      font-weight: 600;
+      transition: all 0.3s ease;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      width: 44px;
+      height: 44px;
+    }
+
+    .power-btn:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 5px 15px rgba(0,0,0,0.3);
+    }
+
+    .power-btn:active {
+      transform: translateY(0);
+    }
+
+    .power-btn:disabled {
+      opacity: 0.5;
+      cursor: not-allowed;
+      transform: none !important;
+      box-shadow: none !important;
+    }
+
+    .btn-on {
+      background: linear-gradient(135deg, #ff6a00, #ff8533);
+      box-shadow: 0 4px 14px rgba(255, 106, 0, 0.35);
+    }
+
+    .btn-off {
+      background: linear-gradient(135deg, #e74c3c, #ff6b6b);
+      box-shadow: 0 4px 14px rgba(231, 76, 60, 0.35);
+    }
+
+    .btn-reset {
+      background: linear-gradient(135deg, #0971b3, #3498db);
+      box-shadow: 0 4px 14px rgba(9, 113, 179, 0.35);
+    }
+
+    /* BIOS CONTROL BUTTONS - FIXED: Separate from power-btn */
+    .bios-control-btn {
+      padding: 10px 20px;
+      border: none;
+      border-radius: 6px;
+      color: white;
+      cursor: pointer;
+      font-size: 14px;
+      font-weight: 600;
+      transition: all 0.3s ease;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      min-width: 100px;
+    }
+
+    .bios-control-btn:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 5px 15px rgba(0,0,0,0.3);
+    }
+
+    .bios-control-btn:active {
+      transform: translateY(0);
+    }
+
+    .bios-control-btn:disabled {
+      opacity: 0.5;
+      cursor: not-allowed;
+      transform: none !important;
+      box-shadow: none !important;
+    }
+
+    /* POSTCODE CONTROL BUTTONS - ADDED */
+    .postcode-control-btn {
+      padding: 10px 20px;
+      border: none;
+      border-radius: 6px;
+      color: white;
+      cursor: pointer;
+      font-size: 14px;
+      font-weight: 600;
+      transition: all 0.3s ease;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      min-width: 120px;
+    }
+
+    .postcode-control-btn:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 5px 15px rgba(0,0,0,0.3);
+    }
+
+    .postcode-control-btn:active {
+      transform: translateY(0);
+    }
+
+    .postcode-control-btn:disabled {
+      opacity: 0.5;
+      cursor: not-allowed;
+      transform: none !important;
+      box-shadow: none !important;
+    }
+
+    .btn-start {
+      background: linear-gradient(135deg, #0971b3, #3498db);
+      box-shadow: 0 4px 14px rgba(9, 113, 179, 0.35);
+    }
+
+    .btn-stop {
+      background: linear-gradient(135deg, #d32f2f, #f44336);
+      box-shadow: 0 4px 14px rgba(211, 47, 47, 0.35);
+    }
+
+    .btn-clear {
+      background: linear-gradient(135deg, #666, #888);
+      box-shadow: 0 4px 14px rgba(102, 102, 102, 0.35);
+    }
+
+    .last-updated {
+      font-size: 12px;
+      color: #888;
+      text-align: right;
+      margin-top: 4px;
+    }
+
+    /* Tabs Styling */
+    .tabs-container {
+      display: flex;
+      background: #1E1E1E;
+      border-radius: 8px;
+      padding: 4px;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.2);
+      flex-shrink: 0;
+    }
+
+    .tab-btn {
+      flex: 1;
+      background: transparent;
+      border: none;
+      color: #BBBBBB;
+      padding: 12px 20px;
+      border-radius: 6px;
+      cursor: pointer;
+      font-size: 14px;
+      font-weight: 500;
+      transition: all 0.2s;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+    }
+
+    .tab-btn:hover {
+      background: rgba(255, 106, 0, 0.1);
+      color: #FFFFFF;
+    }
+
+    .tab-btn.active {
+      background: #FF6A00;
+      color: #FFFFFF;
+    }
+
+    .tab-icon {
+      width: 18px;
+      height: 18px;
+    }
+
+    /* Content Area */
+    .content-area {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+      min-height: 0;
+      overflow: hidden;
+    }
+
+    .tab-content {
+      display: none;
+      flex: 1;
+      flex-direction: column;
+      gap: 16px;
+      min-height: 0;
+      overflow: hidden;
+    }
+
+    .tab-content.active {
+      display: flex;
+    }
+
+    /* POSTCODE SCANNER STYLES - UPDATED */
+    .postcode-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 12px 16px;
+      background: #1E1E1E;
+      border-radius: 8px;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.2);
+      flex-shrink: 0;
+    }
+
+    .postcode-controls {
+      display: flex;
+      gap: 12px;
+      align-items: center;
+    }
+
+    .postcode-status-indicator {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 8px 16px;
+      background: #2A2A2A;
+      border-radius: 6px;
+      font-size: 14px;
+    }
+
+    .postcode-status-dot {
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      background: #666;
+    }
+
+    .postcode-status-dot.active {
+      background: #4CAF50;
+      animation: pulse 2s infinite;
+    }
+
+    .postcode-status-dot.stopped {
+      background: #F44336;
+    }
+
+    .postcode-status-dot.ready {
+      background: #2196F3;
+    }
+
+    /* POSTCODE TABS STYLING */
+    .postcode-tabs {
+      display: flex;
+      background: #1E1E1E;
+      border-radius: 6px;
+      padding: 2px;
+      flex-shrink: 0;
+    }
+
+    .postcode-tab-btn {
+      flex: 1;
+      background: transparent;
+      border: none;
+      color: #BBBBBB;
+      padding: 10px 16px;
+      border-radius: 4px;
+      cursor: pointer;
+      font-size: 13px;
+      font-weight: 500;
+      transition: all 0.2s;
+      text-align: center;
+    }
+
+    .postcode-tab-btn:hover {
+      background: rgba(255, 106, 0, 0.1);
+    }
+
+    .postcode-tab-btn.active {
+      background: #FF6A00;
+      color: #FFFFFF;
+    }
+
+    /* LIVE LOGS TERMINAL STYLING - UPDATED */
+    .postcode-content {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+      min-height: 0;
+      overflow: hidden;
+    }
+
+    .live-terminal-container {
+      display: flex;
+      flex-direction: column;
+      height: 100%;
+      gap: 16px;
+      min-height: 0;
+      overflow: hidden;
+      flex: 1;
+    }
+
+    .terminal-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-shrink: 0;
+    }
+
+    .terminal-title {
+      font-size: 18px;
+      color: #BBB;
+    }
+
+    .terminal-info {
+      display: flex;
+      gap: 20px;
+      align-items: center;
+    }
+
+    .counter {
+      background: #2A2A2A;
+      padding: 8px 16px;
+      border-radius: 6px;
+      font-family: monospace;
+      font-size: 14px;
+    }
+
+    .postcode-display {
+      background: #1E1E1E;
+      border: 2px solid #0971b3;
+      border-radius: 12px;
+      padding: 20px;
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      min-height: 0;
+      overflow: hidden;
+    }
+
+    .postcode-label {
+      font-size: 18px;
+      color: #BBBBBB;
+      margin-bottom: 15px;
+      flex-shrink: 0;
+    }
+
+    .postcode-terminal {
+      flex: 1;
+      background: #000000;
+      border: 1px solid #333;
+      border-radius: 8px;
+      padding: 15px;
+      font-family: 'Courier New', monospace;
+      font-size: 14px;
+      line-height: 1.4;
+      overflow-y: auto;
+      min-height: 0;
+      display: flex;
+      flex-direction: column;
+    }
+
+    .postcode-list {
+      list-style: none;
+      padding: 0;
+      margin: 0;
+      flex: 1;
+      min-height: 0;
+    }
+
+    .postcode-item {
+      color: #00ff00;
+      padding: 6px 0;
+      padding-left: 10px;
+      border-left: 3px solid transparent;
+      margin: 2px 0;
+      animation: fadeIn 0.3s ease-in;
+      font-family: 'Courier New', monospace;
+      font-size: 13px;
+      line-height: 1.3;
+    }
+
+    .postcode-item.current {
+      color: #ff6a00;
+      border-left-color: #ff6a00;
+      font-weight: bold;
+      background: rgba(255, 106, 0, 0.1);
+    }
+
+    .postcode-item.final {
+      color: #ffffff;
+      background: linear-gradient(90deg, #ff6a00, #e55a00);
+      padding: 10px;
+      border-radius: 4px;
+      margin: 5px 0;
+      border-left: none;
+      animation: pulse 0.5s ease-in-out;
+    }
+
+    .status-message {
+      padding: 12px;
+      background: #2A2A2A;
+      border-radius: 6px;
+      text-align: center;
+      min-height: 44px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 14px;
+      flex-shrink: 0;
+      margin-top: 15px;
+    }
+
+    .cursor {
+      display: inline-block;
+      width: 8px;
+      height: 20px;
+      background: #00ff00;
+      vertical-align: middle;
+      margin-left: 2px;
+      animation: blink 1s infinite;
+    }
+
+    /* SAVED LOGS STYLING - UPDATED */
+    .logs-container {
+      display: flex;
+      flex-direction: column;
+      height: 100%;
+      gap: 16px;
+      min-height: 0;
+      overflow: hidden;
+      flex: 1;
+    }
+
+    .logs-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-shrink: 0;
+    }
+
+    .logs-title {
+      font-size: 18px;
+      color: #BBB;
+    }
+
+    .log-path {
+      color: #666;
+      font-size: 14px;
+      font-family: monospace;
+      background: #2A2A2A;
+      padding: 8px 16px;
+      border-radius: 6px;
+      max-width: 600px;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .file-list-container {
+      flex: 1;
+      background: #1E1E1E;
+      border-radius: 8px;
+      overflow: hidden;
+      border: 1px solid #333;
+      display: flex;
+      flex-direction: column;
+      min-height: 0;
+    }
+
+    .file-list-header {
+      padding: 16px;
+      background: #2A2A2A;
+      border-bottom: 1px solid #333;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-shrink: 0;
+    }
+
+    .file-list-title {
+      font-size: 16px;
+      color: #BBB;
+    }
+
+    .file-count {
+      background: #0971b3;
+      padding: 4px 12px;
+      border-radius: 12px;
+      font-size: 14px;
+    }
+
+    .file-list {
+      flex: 1;
+      overflow-y: auto;
+      padding: 16px;
+      min-height: 0;
+    }
+
+    .file-item {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 16px;
+      background: #2A2A2A;
+      border-radius: 8px;
+      margin-bottom: 12px;
+      cursor: pointer;
+      transition: all 0.2s ease;
+      border: 2px solid transparent;
+      flex-shrink: 0;
+    }
+
+    .file-item:hover {
+      background: #3A3A3A;
+      border-color: #0971b3;
+      transform: translateY(-2px);
+    }
+
+    .file-info {
+      flex: 1;
+    }
+
+    .file-name {
+      font-weight: 500;
+      margin-bottom: 6px;
+      word-break: break-all;
+      color: #FFF;
+    }
+
+    .file-details {
+      display: flex;
+      gap: 16px;
+      font-size: 13px;
+      color: #BBB;
+    }
+
+    .file-size {
+      font-family: monospace;
+    }
+
+    .file-date {
+      font-style: italic;
+    }
+
+    .file-actions {
+      display: flex;
+      gap: 8px;
+    }
+
+    .file-action-btn {
+      padding: 8px 16px;
+      background: #3A3A3A;
+      border: none;
+      color: white;
+      border-radius: 4px;
+      cursor: pointer;
+      font-size: 13px;
+      transition: background 0.2s ease;
+    }
+
+    .file-action-btn:hover {
+      background: #4A4A4A;
+    }
+
+    .file-action-btn.download {
+      background: #4CAF50;
+    }
+
+    .file-action-btn.download:hover {
+      background: #45a049;
+    }
+
+    .empty-state {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 60px 20px;
+      color: #666;
+      font-style: italic;
+      font-size: 16px;
+      text-align: center;
+      height: 100%;
+    }
+
+    .empty-state-icon {
+      font-size: 48px;
+      margin-bottom: 15px;
+      opacity: 0.5;
+    }
+
+    /* BIOS LOG MONITOR STYLES - UPDATED */
+    .bios-content {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      min-height: 0;
+      overflow: hidden;
+    }
+
+    .bios-tabs {
+      display: flex;
+      background: #1E1E1E;
+      border-radius: 6px;
+      padding: 2px;
+      flex-shrink: 0;
+    }
+
+    .bios-tab-btn {
+      flex: 1;
+      background: transparent;
+      border: none;
+      color: #BBBBBB;
+      padding: 10px 16px;
+      border-radius: 4px;
+      cursor: pointer;
+      font-size: 13px;
+      font-weight: 500;
+      transition: all 0.2s;
+      text-align: center;
+    }
+
+    .bios-tab-btn:hover {
+      background: rgba(255, 106, 0, 0.1);
+    }
+
+    .bios-tab-btn.active {
+      background: #FF6A00;
+      color: #FFFFFF;
+    }
+
+    .log-controls {
+      margin-bottom: 15px;
+      display: flex;
+      gap: 10px;
+      align-items: center;
+      flex-shrink: 0;
+    }
+
+    .log-status {
+      display: inline-flex;
+      align-items: center;
+      padding: 6px 12px;
+      border-radius: 4px;
+      font-weight: 500;
+      font-size: 13px;
+    }
+
+    .log-status.connected {
+      background: #27ae60;
+      color: white;
+    }
+
+    .log-status.disconnected {
+      background: #555;
+      color: white;
+    }
+
+    .log-container {
+      flex: 1;
+      background: #0d0e0f;
+      color: #d4d4d4;
+      padding: 15px;
+      border-radius: 6px;
+      overflow-y: auto;
+      font-family: 'Courier New', monospace;
+      font-size: 13px;
+      line-height: 1.5;
+      border: 1px solid #333;
+      min-height: 0;
+      display: flex;
+      flex-direction: column;
+    }
+
+    .bios-log-content {
+      flex: 1;
+      overflow-y: auto;
+      min-height: 0;
+    }
+
+    .log-entry {
+      margin-bottom: 4px;
+      padding: 4px;
+      white-space: pre-wrap;
+      word-break: break-word;
+      font-size: 12px;
+      line-height: 1.4;
+    }
+
+    .log-entry:hover {
+      background: #1a1b1c;
+    }
+
+    .log-timestamp {
+      color: #888;
+      margin-right: 8px;
+      white-space: nowrap;
+    }
+
+    /* FILE VIEWER STYLES (for both Postcode and BIOS) */
+    .files-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+      gap: 15px;
+      padding: 15px;
+      max-height: 500px;
+      overflow-y: auto;
+    }
+
+    .file-card {
+      background: #252729;
+      padding: 20px;
+      border-radius: 8px;
+      cursor: pointer;
+      transition: all 0.2s;
+      border: 2px solid transparent;
+    }
+
+    .file-card:hover {
+      background: #2a2c2e;
+      border-color: #ff6a00;
+      transform: translateY(-2px);
+    }
+
+    .file-icon {
+      font-size: 32px;
+      margin-bottom: 12px;
+      color: #ff6a00;
+      text-align: center;
+    }
+
+    /* MODAL STYLES */
+    .modal {
+      display: none;
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      background: rgba(0,0,0,0.9);
+      z-index: 1000;
+    }
+
+    .modal.active {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .modal-content {
+      background: #1e2022;
+      width: 90%;
+      max-width: 1000px;
+      max-height: 90vh;
+      border-radius: 12px;
+      overflow: hidden;
+      border: 2px solid #0971b3;
+      box-shadow: 0 10px 40px rgba(0,0,0,0.5);
+    }
+
+    .modal-header {
+      background: #0971b3;
+      color: white;
+      padding: 20px 30px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      border-bottom: 1px solid rgba(255,255,255,0.1);
+    }
+
+    .modal-header h2 {
+      font-size: 1.5em;
+      font-weight: 600;
+      margin: 0;
+      flex: 1;
+    }
+
+    .modal-actions {
+      display: flex;
+      gap: 10px;
+    }
+
+    .modal-btn {
+      background: rgba(255,255,255,0.1);
+      border: none;
+      color: white;
+      padding: 8px 16px;
+      border-radius: 4px;
+      cursor: pointer;
+      font-size: 14px;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      transition: background 0.2s;
+    }
+
+    .modal-btn:hover {
+      background: rgba(255,255,255,0.2);
+    }
+
+    .modal-btn.download {
+      background: #27ae60;
+    }
+
+    .modal-btn.download:hover {
+      background: #219653;
+    }
+
+    .close-btn {
+      background: transparent;
+      border: none;
+      color: white;
+      font-size: 28px;
+      cursor: pointer;
+      padding: 0;
+      width: 40px;
+      height: 40px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      border-radius: 4px;
+      transition: background 0.2s;
+    }
+
+    .close-btn:hover {
+      background: rgba(255,255,255,0.1);
+    }
+
+    .modal-body {
+      padding: 20px;
+      max-height: calc(90vh - 100px);
+      overflow-y: auto;
+    }
+
+    .file-content {
+      background: #0d0e0f;
+      color: #d4d4d4;
+      padding: 20px;
+      border-radius: 6px;
+      font-family: 'Courier New', monospace;
+      font-size: 13px;
+      line-height: 1.6;
+      white-space: pre-wrap;
+      word-wrap: break-word;
+      border: 1px solid #333;
+      min-height: 300px;
+      max-height: 60vh;
+      overflow-y: auto;
+    }
+
+    /* Animations */
+    @keyframes spin {
+      to { transform: rotate(360deg); }
+    }
+
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateX(-10px); }
+      to { opacity: 1; transform: translateX(0); }
+    }
+
+    @keyframes pulse {
+      0%, 100% { opacity: 1; }
+      50% { opacity: 0.7; }
+    }
+
+    @keyframes blink {
+      0%, 50% { opacity: 1; }
+      51%, 100% { opacity: 0; }
+    }
+
+    /* Loading Spinner */
+    .spinner {
+      display: inline-block;
+      width: 16px;
+      height: 16px;
+      border: 2px solid rgba(255,255,255,0.3);
+      border-radius: 50%;
+      border-top-color: #fff;
+      animation: spin 1s ease-in-out infinite;
+    }
+
+    /* Alert Notifications */
+    .alert {
+      position: fixed;
+      top: 20px;
+      right: 20px;
+      padding: 16px 20px;
+      border-radius: 8px;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      z-index: 1000;
+      max-width: 400px;
+      box-shadow: 0 4px 20px rgba(0,0,0,0.3);
+      animation: slideIn 0.3s ease-out;
+    }
+
+    @keyframes slideIn {
+      from { transform: translateX(100%); opacity: 0; }
+      to { transform: translateX(0); opacity: 1; }
+    }
+
+    .alert-success {
+      background: #4CAF50;
+      color: white;
+      border-left: 4px solid #2E7D32;
+    }
+
+    .alert-error {
+      background: #F44336;
+      color: white;
+      border-left: 4px solid #C62828;
+    }
+
+    .alert-info {
+      background: #2196F3;
+      color: white;
+      border-left: 4px solid #1565C0;
+    }
+
+    .alert-warning {
+      background: #FF9800;
+      color: white;
+      border-left: 4px solid #EF6C00;
+    }
+
+    .alert-icon {
+      font-weight: bold;
+      font-size: 18px;
+    }
+
+    /* Scrollbar Styling */
+    ::-webkit-scrollbar {
+      width: 8px;
+      height: 8px;
+    }
+
+    ::-webkit-scrollbar-track {
+      background: #2A2A2A;
+      border-radius: 4px;
+    }
+
+    ::-webkit-scrollbar-thumb {
+      background: #555;
+      border-radius: 4px;
+    }
+
+    ::-webkit-scrollbar-thumb:hover {
+      background: #666;
+    }
+
+    /* Responsive Design */
+    @media (max-width: 768px) {
+      .power-control-header {
+        flex-direction: column;
+        gap: 16px;
+      }
+      
+      .power-controls-container {
+        width: 100%;
+        justify-content: space-between;
+      }
+      
+      .power-buttons {
+        justify-content: flex-end;
+      }
+      
+      .tabs-container {
+        flex-direction: column;
+      }
+
+      .files-grid {
+        grid-template-columns: 1fr;
+      }
+      
+      .modal-actions {
+        flex-direction: column;
+      }
+      
+      .log-controls,
+      .postcode-controls {
+        flex-wrap: wrap;
+      }
+      
+      .postcode-header,
+      .terminal-header,
+      .logs-header {
+        flex-direction: column;
+        gap: 12px;
+        align-items: flex-start;
+      }
+      
+      .log-path {
+        max-width: 100%;
+        font-size: 12px;
+      }
+      
+      .file-item {
+        flex-direction: column;
+        align-items: flex-start;
+        gap: 12px;
+      }
+      
+      .file-actions {
+        width: 100%;
+        justify-content: flex-end;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="main-container">
+    <!-- Power Control Header - UPDATED -->
+    <div class="power-control-header">
+      <div class="device-info">
+        <div class="device-name-row">
+          <div class="device-name">Rutomatrix</div>
+          <div id="device-timer">--:--:--</div>
+        </div>
+      </div>
+      
+      <!-- UPDATED: Status and buttons in single line -->
+      <div class="power-controls-container">
+        <div class="power-status-container">
+          <span class="status-label">System Status:</span>
+          <div id="power-status" class="power-status status-unknown">
+            <span class="status-dot"></span>
+            <span id="status-text">Checking...</span>
+          </div>
+        </div>
+        
+        <!-- UPDATED: Icon-only buttons -->
+        <div class="power-buttons">
+          <button id="btn-on" class="power-btn btn-on" title="Power ON">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor">
+              <path d="M13 3h-2v10h2V3zm4.83 2.17l-1.42 1.42C17.99 7.86 19 9.81 19 12c0 3.87-3.13 7-7 7s-7-3.13-7-7c0-2.19 1.01-4.14 2.58-5.42L6.17 5.17C4.23 6.82 3 9.26 3 12c0 4.97 4.03 9 9 9s9-4.03 9-9c0-2.74-1.23-5.18-3.17-6.83z"/>
+            </svg>
+          </button>
+          <button id="btn-off" class="power-btn btn-off" title="Power OFF">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor">
+              <path d="M12 3c-4.97 0-9 4.03-9 9s4.03 9 9 9 9-4.03 9-9-4.03-9-9-9zm0 16c-3.86 0-7-3.14-7-7s3.14-7 7-7 7 3.14 7 7-3.14 7-7 7z"/>
+            </svg>
+          </button>
+          <button id="btn-reset" class="power-btn btn-reset" title="Reset">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor">
+              <path d="M17.65 6.35C16.2 4.9 14.21 4 12 4c-4.42 0-7.99 3.58-7.99 8s3.57 8 7.99 8c3.73 0 6.84-2.55 7.73-6h-2.08c-.82 2.33-3.04 4-5.65 4-3.31 0-6-2.69-6-6s2.69-6 6-6c1.66 0 3.14.69 4.22 1.78L13 11h7V4l-2.35 2.35z"/>
+            </svg>
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Main Tabs Navigation (Only 2 tabs now) -->
+    <div class="tabs-container">
+      <button class="tab-btn active" id="postcode-tab" onclick="switchMainTab('postcode')">
+        <svg class="tab-icon" viewBox="0 0 24 24">
+          <path fill="currentColor" d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm-2 15l-5-5 1.41-1.41L10 14.17l7.59-7.59L19 8l-9 9z"/>
+        </svg>
+        Postcode Scanner
+      </button>
+      <button class="tab-btn" id="bios-tab" onclick="switchMainTab('bios')">
+        <svg class="tab-icon" viewBox="0 0 24 24">
+          <path fill="currentColor" d="M20 18H4V6h16m0-2H4c-1.11 0-2 .89-2 2v12c0 1.11.89 2 2 2h16c1.11 0 2-.89 2-2V6c0-1.11-.89-2-2-2m-8 6h-2v2h2m0 2h-2v2h2m0-6h-2v2h2m4 2h-2v2h2m0-6h-2v2h2z"/>
+        </svg>
+        BIOS Logs
+      </button>
+    </div>
+
+    <!-- Postcode Scanner Content - UPDATED -->
+    <div class="tab-content active" id="postcode-content">
+      <div class="postcode-content">
+        <iframe 
+          id="postcodeFrame"
+          style="width: 100%; height: 600px; border: none;"
+          title="Postcode Live Scanner">
+        </iframe>
+      </div>
+    </div>
+
+    <!-- BIOS Log Monitor Content -->
+    <div class="tab-content" id="bios-content">
+      <!-- BIOS Tabs (Live Logs & Files) -->
+      <div class="bios-tabs">
+        <button class="bios-tab-btn active" onclick="switchBiosTab('logs')">Live Logs</button>
+        <button class="bios-tab-btn" onclick="switchBiosTab('files')">Log Files</button>
+      </div>
+
+      <div class="bios-content">
+        <!-- Live Logs Tab -->
+        <div id="bios-logs" style="display: flex; flex-direction: column; gap: 16px; height: 100%;">
+          <div class="log-controls">
+            <button id="bios-connect-btn" class="bios-control-btn btn-on">Connect</button>
+            <button id="bios-disconnect-btn" class="bios-control-btn btn-off" style="display:none;">Disconnect</button>
+            <button id="bios-clear-btn" class="bios-control-btn btn-reset">Clear Logs</button>
+            <span id="bios-status" class="log-status disconnected">
+              <span class="status-dot"></span>
+              Disconnected
+            </span>
+          </div>
+          
+          <div id="bios-log-container" class="log-container">
+            <div class="bios-log-content" id="bios-log-content">
+              <div class="empty-state">
+                <div class="empty-state-icon">📄</div>
+                <p>Click "Connect" to start monitoring BIOS logs...</p>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Files Tab -->
+        <div id="bios-files" class="logs-container" style="display: none;">
+          <div class="logs-header">
+            <div class="logs-title">BIOS Log Files</div>
+            <div class="log-path" id="bios-log-path">/home/rpi/bios_logs/</div>
+          </div>
+
+          <div class="file-list-container">
+            <div class="file-list-header">
+              <div class="file-list-title">BIOS Log Files</div>
+              <div class="file-count" id="bios-file-count">0 files</div>
+            </div>
+
+            <div class="file-list" id="bios-files-list">
+              <div class="empty-state">Loading log files...</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal for File Viewing -->
+  <div id="file-modal" class="modal">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h2 id="modal-title">File Content</h2>
+        <div class="modal-actions">
+          <button class="modal-btn download" id="download-btn">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor">
+              <path d="M19 9h-4V3H9v6H5l7 7 7-7zM5 18v2h14v-2H5z"/>
+            </svg>
+            Download .txt
+          </button>
+          <button class="close-btn" onclick="closeModal()">&times;</button>
+        </div>
+      </div>
+      <div class="modal-body">
+        <div id="modal-content" class="file-content"></div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // Global variables for file management
+    let currentFile = null;
+    let currentFileType = null;
+
+    // Assign source to postcode
+    document.getElementById("postcodeFrame").src ="http://" + SERVER_CONFIG.ip + ":5012";
+
+    // ==================== TAB SWITCHING FUNCTIONS ====================
+    
+    // Main Tab Switching
+    function switchMainTab(tabName) {
+      // Update main tabs
+      document.getElementById('postcode-tab').classList.toggle('active', tabName === 'postcode');
+      document.getElementById('bios-tab').classList.toggle('active', tabName === 'bios');
+      
+      // Update main content
+      document.getElementById('postcode-content').classList.toggle('active', tabName === 'postcode');
+      document.getElementById('bios-content').classList.toggle('active', tabName === 'bios');
+    }
+
+    // Postcode Tab Switching
+    function switchPostcodeTab(tab) {
+      document.querySelectorAll('.postcode-tab-btn').forEach(btn => btn.classList.toggle('active', false));
+      document.querySelectorAll('.postcode-tab-btn')[tab === 'live-logs' ? 0 : 1].classList.add('active');
+      
+      document.getElementById('postcode-live-logs').style.display = tab === 'live-logs' ? 'flex' : 'none';
+      document.getElementById('postcode-saved-logs').style.display = tab === 'saved-logs' ? 'flex' : 'none';
+      
+      if (tab === 'saved-logs') {
+        if (typeof loadPostcodeFiles === 'function') {
+          loadPostcodeFiles();
+        }
+      }
+    }
+
+    // BIOS Tab Switching
+    function switchBiosTab(tab) {
+      document.querySelectorAll('.bios-tab-btn').forEach(btn => btn.classList.toggle('active', false));
+      document.querySelectorAll('.bios-tab-btn')[tab === 'logs' ? 0 : 1].classList.add('active');
+      
+      document.getElementById('bios-logs').style.display = tab === 'logs' ? 'flex' : 'none';
+      document.getElementById('bios-files').style.display = tab === 'files' ? 'flex' : 'none';
+      
+      if (tab === 'files') {
+        if (typeof loadBiosFiles === 'function') {
+          loadBiosFiles();
+        }
+      }
+    }
+
+    // ==================== POWER CONTROL ====================
+    document.addEventListener('DOMContentLoaded', () => {
+      const powerStatus = document.getElementById('power-status');
+      const statusText = document.getElementById('status-text');
+      const btnOn = document.getElementById('btn-on');
+      const btnOff = document.getElementById('btn-off');
+      const btnReset = document.getElementById('btn-reset');
+
+      let powerCooldown = false;
+
+      async function powerOn() { 
+        await sendPowerCommand('on'); 
+        startPowerCooldown();
+      }
+      async function powerOff() { 
+        await sendPowerCommand('off'); 
+        startPowerCooldown();
+      }
+      async function powerReset() { 
+        await sendPowerCommand('reset'); 
+        startPowerCooldown();
+      }
+
+      function startPowerCooldown() {
+        if (powerCooldown) return;
+        powerCooldown = true;
+        
+        [btnOn, btnOff, btnReset].forEach(btn => btn.disabled = true);
+        
+        setTimeout(() => {
+          [btnOn, btnOff, btnReset].forEach(btn => btn.disabled = false);
+          powerCooldown = false;
+        }, 10000); // 10 second cooldown
+      }
+
+      async function sendPowerCommand(action) {
+        const btn = document.getElementById(`btn-${action}`);
+        const originalHTML = btn.innerHTML;
+        btn.disabled = true;
+        btn.innerHTML = `<span class="spinner"></span>`;
+
+        try {
+          const response = await fetch(`http://${SERVER_CONFIG.ip}:3003/power/${action}`, {
+            method: 'GET'
+          });
+          
+          if (!response.ok) throw new Error(`HTTP error! status: ${response.status}`);
+          const data = await response.json();
+          if (data.status !== 'success') throw new Error(data.message);
+
+          statusText.textContent = `${action.toUpperCase()} command sent`;
+          powerStatus.className = 'power-status status-active';
+          
+          setTimeout(checkPowerStatus, 2000);
+          // showAlert(`Power ${action} command sent successfully!`, 'success');
+
+        } catch (error) {
+          statusText.textContent = `Failed: ${error.message}`;
+          powerStatus.className = 'power-status status-unknown';
+          // showAlert(`Failed to send power ${action} command`, 'error');
+        } finally {
+          btn.innerHTML = originalHTML;
+          setTimeout(() => {
+            btn.disabled = false;
+          }, 2000);
+        }
+      }
+
+      async function checkPowerStatus() {
+        try {
+          const response = await fetch(`http://${SERVER_CONFIG.ip}:3003/state`);
+          if (!response.ok) throw new Error(`HTTP error! status: ${response.status}`);
+
+          const data = await response.json();
+          const currentStatus = data.status || 'unknown';
+          const stateText = data.state || currentStatus;
+          
+          statusText.textContent = stateText;
+          
+          powerStatus.className = 'power-status';
+          if (currentStatus === 'active') {
+            powerStatus.classList.add('status-active');
+          } else if (currentStatus === 'off') {
+            powerStatus.classList.add('status-off');
+          } else {
+            powerStatus.classList.add('status-unknown');
+          }
+
+        } catch (error) {
+          statusText.textContent = 'Error checking status';
+          powerStatus.className = 'power-status status-unknown';
+        }
+      }
+
+      // Update device timer
+      function updateDeviceTimer() {
+        const timerElement = document.getElementById('device-timer');
+        const now = new Date();
+        const timeString = now.toLocaleTimeString();
+        timerElement.textContent = timeString;
+      }
+
+      btnOn.addEventListener('click', powerOn);
+      btnOff.addEventListener('click', powerOff);
+      btnReset.addEventListener('click', powerReset);
+
+      // Initial status check
+      checkPowerStatus();
+      
+      // Update timer every second
+      updateDeviceTimer();
+      setInterval(updateDeviceTimer, 1000);
+      
+      // Check status every 2 seconds
+      setInterval(checkPowerStatus, 2000);
+    });
+    
+    // ==================== BIOS LOG MONITOR - FIXED ====================
+    document.addEventListener('DOMContentLoaded', () => {
+      const connectBtn = document.getElementById('bios-connect-btn');
+      const disconnectBtn = document.getElementById('bios-disconnect-btn');
+      const clearBtn = document.getElementById('bios-clear-btn');
+      const biosStatus = document.getElementById('bios-status');
+      const logContainer = document.getElementById('bios-log-content');
+      const biosFilesList = document.getElementById('bios-files-list');
+      const biosFileCount = document.getElementById('bios-file-count');
+      const biosLogPath = document.getElementById('bios-log-path');
+
+      let isBiosConnected = false;
+      let biosLogInterval = null;
+      
+      // BIOS API base URL
+      const BIOS_BASE_URL = `http://${SERVER_CONFIG.ip}:1818`;
+
+      // Define loadBiosFiles function globally
+      window.loadBiosFiles = async function() {
+        biosFilesList.innerHTML = '<div class="empty-state"><div class="spinner"></div><p>Loading BIOS log files...</p></div>';
+        
+        try {
+          const response = await fetch(`${BIOS_BASE_URL}/list-files`);
+          const data = await response.json();
+          
+          if (data.files && Array.isArray(data.files)) {
+            biosFilesList.innerHTML = '';
+            biosFileCount.textContent = `${data.files.length} file${data.files.length !== 1 ? 's' : ''}`;
+            
+            if (data.files.length === 0) {
+              biosFilesList.innerHTML = '<div class="empty-state"><div class="empty-state-icon">📁</div><p>No BIOS log files found</p></div>';
+              return;
+            }
+
+            data.files.forEach(file => {
+              const fileItem = document.createElement('div');
+              fileItem.className = 'file-item';
+
+              const sizeKB = (file.size / 1024).toFixed(2);
+              const date = new Date(file.modified);
+              const formattedDate = date.toLocaleDateString() + ' ' + date.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+
+              fileItem.innerHTML = `
+                <div class="file-info">
+                  <div class="file-name">${file.name}</div>
+                  <div class="file-details">
+                    <span class="file-size">${sizeKB} KB</span>
+                    <span class="file-date">${formattedDate}</span>
+                  </div>
+                </div>
+                <div class="file-actions">
+                  <button class="file-action-btn" data-action="view" data-filename="${file.name}">View</button>
+                  <button class="file-action-btn download" data-action="download" data-filename="${file.name}">Download</button>
+                </div>
+              `;
+
+              biosFilesList.appendChild(fileItem);
+            });
+
+            // Add event listeners
+            document.querySelectorAll('#bios-files-list .file-action-btn[data-action="view"]').forEach(btn => {
+              btn.addEventListener('click', (e) => {
+                e.stopPropagation();
+                const filename = btn.getAttribute('data-filename');
+                openBiosFile(filename);
+              });
+            });
+
+            document.querySelectorAll('#bios-files-list .file-action-btn[data-action="download"]').forEach(btn => {
+              btn.addEventListener('click', (e) => {
+                e.stopPropagation();
+                const filename = btn.getAttribute('data-filename');
+                downloadBiosFile(filename);
+              });
+            });
+
+          } else {
+            biosFilesList.innerHTML = '<div class="empty-state"><div class="empty-state-icon">📁</div><p>No BIOS log files found</p></div>';
+          }
+        } catch (error) {
+          console.error('Error loading BIOS files:', error);
+          biosFilesList.innerHTML = '<div class="empty-state"><div class="empty-state-icon">⚠️</div><p>Error loading BIOS files</p></div>';
+        }
+      };
+
+      // Open BIOS file
+      async function openBiosFile(filename) {
+        currentFile = { name: filename };
+        currentFileType = 'bios';
+
+        const modal = document.getElementById('file-modal');
+        const modalTitle = document.getElementById('modal-title');
+        const modalContent = document.getElementById('modal-content');
+        const downloadBtn = document.getElementById('download-btn');
+
+        modalTitle.textContent = filename;
+        modalContent.innerHTML = '<div class="empty-state"><div class="spinner"></div><p>Loading file content...</p></div>';
+        modal.classList.add('active');
+        downloadBtn.style.display = 'flex';
+
+        try {
+          // Try to use the BIOS server endpoints
+          const response = await fetch(`${BIOS_BASE_URL}/get-file/${encodeURIComponent(filename)}`);
+          const data = await response.json();
+          
+          if (data.content) {
+            modalContent.textContent = data.content;
+          } else if (data.error) {
+            modalContent.textContent = 'Error loading file: ' + data.error;
+          } else {
+            // Fallback to postcode endpoint if BIOS endpoint doesn't work
+            const fallbackResponse = await fetch(`${BIOS_BASE_URL}/get_log/${encodeURIComponent(filename)}`);
+            const fallbackData = await fallbackResponse.json();
+            modalContent.textContent = fallbackData.content || 'No content available for this file.';
+          }
+        } catch (error) {
+          modalContent.textContent = 'Error loading file: ' + error.message;
+        }
+      }
+
+      // Download BIOS file
+      function downloadBiosFile(filename) {
+        // Try BIOS endpoint first, then fallback to postcode endpoint
+        window.open(`${BIOS_BASE_URL}/get-file/${encodeURIComponent(filename)}?download=true`, '_blank');
+      }
+
+      async function connectBios() {
+        if (isBiosConnected) return;
+        
+        connectBtn.disabled = true;
+        connectBtn.innerHTML = '<span class="spinner"></span>Connecting...';
+        
+        try {
+          const response = await fetch(`${BIOS_BASE_URL}/start-logging`, { method: 'POST' });
+          
+          if (response.status === 409) {
+            alert('Logging is already active in another tab.');
+            return;
+          }
+          const data = await response.json();
+          
+          if (data.status === 'started') {
+            isBiosConnected = true;
+            connectBtn.style.display = 'none';
+            disconnectBtn.style.display = 'inline-block';
+            biosStatus.className = 'log-status connected';
+            biosStatus.innerHTML = '<span class="status-dot"></span>Connected';
+            
+            logContainer.innerHTML = '';
+            biosLogInterval = setInterval(fetchBiosLogs, 1000);
+            //showAlert('BIOS logging started successfully', 'success');
+          } else {
+            alert('Failed to start logging: ' + data.message);
+            //showAlert('Failed to start BIOS logging', 'error');
+          }
+        } catch (error) {
+          alert('Error connecting: ' + error.message);
+          //showAlert('Error connecting to BIOS log', 'error');
+        } finally {
+          connectBtn.disabled = false;
+          connectBtn.textContent = 'Connect';
+        }
+      }
+
+      async function disconnectBios() {
+        if (!isBiosConnected) return;
+        
+        disconnectBtn.disabled = true;
+        disconnectBtn.innerHTML = '<span class="spinner"></span>Disconnecting...';
+        
+        try {
+          const response = await fetch(`${BIOS_BASE_URL}/stop-logging`, { method: 'POST' });
+          const data = await response.json();
+          
+          if (response.status === 403) {
+            alert('Error: ' + data.message);
+            return;
+          }
+          
+          isBiosConnected = false;
+          clearInterval(biosLogInterval);
+          connectBtn.style.display = 'inline-block';
+          disconnectBtn.style.display = 'none';
+          biosStatus.className = 'log-status disconnected';
+          biosStatus.innerHTML = '<span class="status-dot"></span>Disconnected';
+          //showAlert('BIOS logging stopped', 'info');
+        } catch (error) {
+          alert('Error disconnecting: ' + error.message);
+          //showAlert('Error disconnecting from BIOS log', 'error');
+        } finally {
+          disconnectBtn.disabled = false;
+          disconnectBtn.textContent = 'Disconnect';
+        }
+      }
+
+      async function fetchBiosLogs() {
+        try {
+          const response = await fetch(`${BIOS_BASE_URL}/get-logs`);
+          const data = await response.json();
+          
+          if (data.logs && data.logs.length > 0) {
+            data.logs.forEach(log => {
+              const entry = document.createElement('div');
+              entry.className = 'log-entry';
+              const timestamp = new Date().toLocaleTimeString();
+              entry.innerHTML = `<span class="log-timestamp">[${timestamp}]</span>${escapeHtml(log)}`;
+              logContainer.appendChild(entry);
+            });
+            
+            // Scroll to bottom
+            const biosLogContainer = document.getElementById('bios-log-content');
+            biosLogContainer.scrollTop = biosLogContainer.scrollHeight;
+          }
+        } catch (error) {
+          console.error('Error fetching logs:', error);
+        }
+      }
+
+      function clearBiosLogs() {
+        logContainer.innerHTML = '<div class="empty-state"><div class="empty-state-icon">📄</div><p>Click "Connect" to start monitoring BIOS logs...</p></div>';
+        //showAlert('BIOS logs cleared', 'info');
+      }
+
+      connectBtn.addEventListener('click', connectBios);
+      disconnectBtn.addEventListener('click', disconnectBios);
+      clearBtn.addEventListener('click', clearBiosLogs);
+    });
+
+    // ==================== FILE VIEWING & DOWNLOAD ====================
+    
+    // Download file as .txt
+    document.getElementById('download-btn').addEventListener('click', function() {
+      if (!currentFile || !currentFileType) return;
+      
+      const content = document.getElementById('modal-content').textContent;
+      const filename = currentFile.name.endsWith('.txt') ? currentFile.name : currentFile.name + '.txt';
+      
+      const blob = new Blob([content], { type: 'text/plain' });
+      const url = URL.createObjectURL(blob);
+      
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = filename;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+      
+      //showAlert(`File "${filename}" downloaded successfully!`, 'success');
+    });
+
+    function closeModal() {
+      document.getElementById('file-modal').classList.remove('active');
+      currentFile = null;
+      currentFileType = null;
+    }
+
+    // ==================== COMMON FUNCTIONS ====================
+    function showAlert(message, type = 'info') {
+      const alertBox = document.createElement('div');
+      alertBox.className = `alert alert-${type}`;
+      alertBox.innerHTML = `
+        <span class="alert-icon">${type === 'error' ? '✕' : type === 'success' ? '✓' : type === 'warning' ? '⚠' : 'ℹ'}</span>
+        <span>${message}</span>
+      `;
+
+      document.body.appendChild(alertBox);
+
+      setTimeout(() => {
+        alertBox.style.opacity = '0';
+        alertBox.style.transform = 'translateX(100%)';
+        setTimeout(() => alertBox.remove(), 300);
+      }, 4000);
+    }
+
+    function formatBytes(bytes) {
+      if (bytes === 0) return '0 Bytes';
+      const k = 1024;
+      const sizes = ['Bytes', 'KB', 'MB', 'GB'];
+      const i = Math.floor(Math.log(bytes) / Math.log(k));
+      return parseFloat((bytes / Math.pow(k, i)).toFixed(2)) + ' ' + sizes[i];
+    }
+
+    function escapeHtml(text) {
+      const div = document.createElement('div');
+      div.textContent = text;
+      return div.innerHTML;
+    }
+
+    // Close modal on background click
+    document.getElementById('file-modal').addEventListener('click', function(e) {
+      if (e.target === this) {
+        closeModal();
+      }
+    });
+
+    // Close modal with Escape key
+    document.addEventListener('keydown', function(e) {
+      if (e.key === 'Escape') {
+        closeModal();
+      }
+    });
+
+    // Close modal button
+    document.querySelector('.close-btn').addEventListener('click', closeModal);
+  </script>
+</body>
+</html>
